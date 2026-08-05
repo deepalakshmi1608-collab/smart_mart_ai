@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SmartMart AI Checkout</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #eef2fb; min-height: 100vh;
+      display: flex; flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, #1a2a4a, #243459);
+      color: #fff; padding: 0 2rem; height: 62px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 16px rgba(0,0,0,.25);
+    }
+    .logo { display:flex; align-items:center; gap:.6rem; font-size:1.2rem; font-weight:700; }
+    .logo small { color:#7eb3ff; font-weight:400; font-size:.82rem; display:block; line-height:1; }
+    nav a {
+      color:rgba(255,255,255,.75); font-size:.82rem; font-weight:500;
+      padding:.4rem .9rem; border-radius:6px; text-decoration:none; margin-left:.2rem;
+    }
+    nav a:hover { background:rgba(255,255,255,.15); color:#fff; }
+
+    .page {
+      max-width: 520px; margin: 3rem auto; padding: 0 1.5rem;
+      flex: 1;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #1a2a4a, #2451a0);
+      border-radius: 16px; padding: 1.8rem 2rem; color: #fff;
+      text-align: center; margin-bottom: 1.5rem;
+      box-shadow: 0 8px 32px rgba(26,42,74,.3);
+    }
+    .hero h1 { font-size: 1.6rem; font-weight: 700; }
+    .hero p  { color: rgba(255,255,255,.75); margin-top: .5rem; font-size: .9rem; }
+
+    .card {
+      background: #fff; border-radius: 14px;
+      border: 1px solid #d0daf0; box-shadow: 0 4px 24px rgba(30,50,100,.10);
+      overflow: hidden;
+    }
+    .card-hdr {
+      background: linear-gradient(135deg, #1a2a4a, #243459);
+      color: #fff; padding: .9rem 1.4rem;
+      font-weight: 600; font-size: .92rem;
+    }
+    .card-body { padding: 1.4rem; }
+
+    /* FILE INPUT STYLED */
+    .file-label {
+      display: block; border: 2px dashed #b0c4e8;
+      border-radius: 10px; padding: 2rem 1rem;
+      text-align: center; cursor: pointer;
+      background: #f8faff; transition: border-color .2s, background .2s;
+    }
+    .file-label:hover { border-color: #2e5bba; background: #eef3ff; }
+    .file-label input { display: none; }
+    .file-icon { font-size: 2.5rem; margin-bottom: .5rem; }
+    .file-title { font-weight: 600; color: #1a2a4a; }
+    .file-sub   { font-size: .8rem; color: #64748b; margin-top: .3rem; }
+
+    /* PREVIEW */
+    #preview-wrap { display:none; margin-top:1rem; }
+    #preview-img  {
+      width:100%; border-radius:8px; border:2px solid #d0daf0;
+      max-height:240px; object-fit:cover; display:block;
+    }
+    .preview-name { font-size:.8rem; color:#64748b; margin-top:.4rem; }
+
+    /* SUBMIT */
+    .btn-submit {
+      width: 100%; margin-top: 1.1rem;
+      background: linear-gradient(135deg, #27ae60, #1e8449);
+      color: #fff; border: none; border-radius: 9px;
+      padding: 1rem; font-size: 1rem; font-weight: 700;
+      cursor: pointer; font-family: 'DM Sans', sans-serif;
+      box-shadow: 0 4px 14px rgba(39,174,96,.35);
+      transition: opacity .2s;
+    }
+    .btn-submit:hover    { opacity: .92; }
+    .btn-submit:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* LOADING */
+    #loading { display:none; text-align:center; margin-top:1.2rem; }
+    .spinner {
+      width:40px; height:40px; border:4px solid #e0e8f8;
+      border-top-color:#2e5bba; border-radius:50%;
+      animation:spin .8s linear infinite; margin:0 auto .6rem;
+    }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    .tips { margin-top: 1.2rem; padding: 1rem; background:#f8faff; border-radius:8px; border:1px solid #d0daf0; }
+    .tips-title { font-size:.78rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.06em; margin-bottom:.5rem; }
+    .tip { font-size:.8rem; color:#4a5568; padding:.2rem 0; }
+
+    footer { text-align:center; padding:1.5rem; font-size:.75rem; color:#94a3b8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span style="font-size:1.4rem">🛒</span>
+    <div>SmartMart AI <small>Automated Retail Billing System</small></div>
+  </div>
+  <nav>
+    <a href="/">🏠 Dashboard</a>
+    <a href="#">📋 History</a>
+    <a href="#">📊 Reports</a>
+  </nav>
+</header>
+
+<div class="page">
+  <div class="hero">
+    <h1>🤖 AI-Powered Checkout</h1>
+    <p>Upload a product photo → YOLOv8 detects → Instant GST bill</p>
+  </div>
+
+  <div class="card">
+    <div class="card-hdr">📸 Upload Product Image</div>
+    <div class="card-body">
+
+      <!-- PLAIN FORM — submits directly to Flask /detect -->
+      <form id="mainform" action="/detect" method="POST" enctype="multipart/form-data">
+
+        <label class="file-label" for="imgfile">
+          <input type="file" id="imgfile" name="image" accept="image/*" required/>
+          <div class="file-icon">📦</div>
+          <div class="file-title">Click to choose image</div>
+          <div class="file-sub">JPEG / PNG / WEBP — max 10MB</div>
+        </label>
+
+        <div id="preview-wrap">
+          <img id="preview-img" src="" alt="Preview"/>
+          <div class="preview-name" id="preview-name"></div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitbtn" disabled>
+          🔍 Detect &amp; Generate Bill
+        </button>
+
+      </form>
+
+      <div id="loading">
+        <div class="spinner"></div>
+        <div style="color:#64748b;font-size:.9rem;font-weight:600;">Running YOLOv8 detection…</div>
+        <div style="color:#94a3b8;font-size:.78rem;margin-top:.3rem;">Please wait, this may take 20–30 seconds</div>
+      </div>
+
+      <div class="tips">
+        <div class="tips-title">📌 Tips for best results</div>
+        <div class="tip">✔ Place products on a flat, well-lit surface</div>
+        <div class="tip">✔ Keep labels facing up and visible</div>
+        <div class="tip">✔ Avoid overlapping products</div>
+        <div class="tip">✔ Shoot from 40–60 cm above</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>SmartMart AI • YOLOv8n • Flask • ReportLab</footer>
+
+<script>
+  const input    = document.getElementById('imgfile');
+  const preview  = document.getElementById('preview-wrap');
+  const img      = document.getElementById('preview-img');
+  const name     = document.getElementById('preview-name');
+  const btn      = document.getElementById('submitbtn');
+  const form     = document.getElementById('mainform');
+  const loading  = document.getElementById('loading');
+
+  input.addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      img.src = e.target.result;
+      name.textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+      preview.style.display = 'block';
+      btn.disabled = false;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Show spinner, hide button — then let form submit normally to Flask
+  form.addEventListener('submit', function() {
+    btn.style.display = 'none';
+    loading.style.display = 'block';
+    // DO NOT call preventDefault — form submits to /detect for real detection
+  });
+</script>
+
+</body>
+</html>
